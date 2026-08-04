@@ -1,6 +1,6 @@
 import steamlit as st
 st.title("🛒แอปพลิเคชั่นคำนวณราคาสินค้ารวม VAT 7%")
-rt st.title vat = price * 0.07
+st.title vat = price * 0.07
 st.header(f"• ภาษีมูลค่าเพิ่ม (VAT 7%): **{vat:.2f}** บาท")
 import steamlit as st
 price = st.number_input("กรอกราคาสินค้า (บาท):", value=0.0)
