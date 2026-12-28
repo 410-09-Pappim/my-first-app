@@ -32,6 +32,202 @@ if st.button("ตรวจสอบห้องเรียน"):
 
 
 
+
+
+
+import streamlit as st
+from datetime import datetime
+
+st.set_page_config(
+    page_title="ระบบตรวจสอบห้องเรียน",
+    page_icon="🏫",
+    layout="centered"
+)
+
+# รายการตรวจสอบของแต่ละห้อง
+checklists = {
+    "ห้อง 101": [
+        "ตรวจสอบโต๊ะและเก้าอี้",
+        "ตรวจสอบกระดานไวท์บอร์ด",
+        "ตรวจสอบโปรเจคเตอร์",
+        "ตรวจสอบไฟส่องสว่าง",
+        "ตรวจสอบเครื่องปรับอากาศ",
+        "ตรวจสอบความสะอาดของห้อง"
+    ],
+    "ห้อง 102": [
+        "ตรวจสอบโต๊ะและเก้าอี้",
+        "ตรวจสอบคอมพิวเตอร์",
+        "ตรวจสอบโปรเจคเตอร์",
+        "ตรวจสอบไฟส่องสว่าง",
+        "ตรวจสอบเครื่องปรับอากาศ",
+        "ตรวจสอบความสะอาดของห้อง"
+    ],
+    "ห้อง 103": [
+        "ตรวจสอบโต๊ะและเก้าอี้",
+        "ตรวจสอบกระดาน",
+        "ตรวจสอบอุปกรณ์การเรียน",
+        "ตรวจสอบไฟส่องสว่าง",
+        "ตรวจสอบพัดลม",
+        "ตรวจสอบความสะอาดของห้อง"
+    ]
+}
+
+# เตรียมข้อมูล
+if "records" not in st.session_state:
+    st.session_state.records = {}
+
+if "page" not in st.session_state:
+    st.session_state.page = "home"
+
+if "selected_room" not in st.session_state:
+    st.session_state.selected_room = "ห้อง 101"
+
+
+# ==================================
+# หน้าที่ 1 : หน้าหลัก Dashboard
+# ==================================
+
+if st.session_state.page == "home":
+
+    st.title("🏫 ระบบตรวจสอบห้องเรียน")
+    st.subheader("📊 ภาพรวมสถานะห้องเรียน")
+
+    completed_rooms = sum(
+        1 for room in checklists
+        if st.session_state.records.get(room, {}).get("status") == "เรียบร้อย"
+    )
+
+    total_rooms = len(checklists)
+
+    col1, col2 = st.columns(2)
+
+    col1.metric("จำนวนห้องทั้งหมด", total_rooms)
+    col2.metric("ตรวจสอบเรียบร้อย", completed_rooms)
+
+    st.progress(completed_rooms / total_rooms)
+
+    st.divider()
+
+    st.subheader("📋 สรุปผลการตรวจสอบ")
+
+    for room in checklists:
+
+        record = st.session_state.records.get(room, {})
+
+        if record.get("status") == "เรียบร้อย":
+            st.success(
+                f"✅ {room} : ดำเนินการเรียบร้อยแล้ว"
+            )
+            st.caption(
+                f"เวลาบันทึก: {record['time']}"
+            )
+        else:
+            st.warning(
+                f"⏳ {room} : ยังดำเนินการไม่เรียบร้อย"
+            )
+
+    st.divider()
+
+    if st.button(
+        "🔍 เลือกห้องเรียนเพื่อตรวจสอบ",
+        key="go_check"
+    ):
+        st.session_state.page = "check"
+        st.rerun()
+
+
+# ==================================
+# หน้าที่ 2 : หน้าตรวจสอบห้องเรียน
+# ==================================
+
+elif st.session_state.page == "check":
+
+    st.title("📋 ตรวจสอบห้องเรียน")
+
+    # เลือกห้องเรียน
+    room = st.selectbox(
+        "เลือกห้องเรียน",
+        list(checklists.keys()),
+        key="room_select"
+    )
+
+    st.session_state.selected_room = room
+
+    st.divider()
+
+    st.subheader(f"รายการตรวจสอบ {room}")
+
+    # โหลดสถานะเดิม
+    saved = st.session_state.records.get(room, {})
+
+    for i, item in enumerate(checklists[room]):
+
+        key = f"check_{room}_{i}"
+
+        if key not in st.session_state:
+            st.session_state[key] = saved.get(item, False)
+
+    # แสดง Checkbox
+    for i, item in enumerate(checklists[room]):
+
+        st.checkbox(
+            item,
+            key=f"check_{room}_{i}"
+        )
+
+    # ปุ่มบันทึกข้อมูล
+    if st.button(
+        "💾 บันทึกข้อมูล",
+        type="primary",
+        key="save_checklist"
+    ):
+
+        completed = [
+            st.session_state[f"check_{room}_{i}"]
+            for i in range(len(checklists[room]))
+        ]
+
+        # Decision
+        if all(completed):
+
+            st.session_state.records[room] = {
+                "status": "เรียบร้อย",
+                "time": datetime.now().strftime(
+                    "%d/%m/%Y %H:%M:%S"
+                ),
+                "items": {
+                    item: True
+                    for item in checklists[room]
+                }
+            }
+
+            st.success("บันทึกข้อมูลเรียบร้อยแล้ว!")
+
+            # กลับหน้าหลัก
+            st.session_state.page = "home"
+            st.rerun()
+
+        else:
+
+            remaining = completed.count(False)
+
+            st.error(
+                f"ตรวจสอบไม่ครบ! "
+                f"ยังเหลืออีก {remaining} รายการ"
+            )
+
+    st.divider()
+
+    # ปุ่มกลับหน้าหลัก
+    if st.button(
+        "🏠 กลับหน้าหลัก",
+        key="back_home"
+    ):
+        st.session_state.page = "home"
+        st.rerun()
+
+
+
 import streamlit as st
 
 st.set_page_config(
