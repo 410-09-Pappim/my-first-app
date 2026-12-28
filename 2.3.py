@@ -139,3 +139,126 @@ if st.session_state.get("show", False):
         st.success("ตรวจสอบครบทุกข้อแล้ว")
     else:
         st.warning("ยังมีรายการที่ต้องตรวจสอบ")
+
+
+
+
+import streamlit as st
+from datetime import datetime
+
+st.set_page_config(
+    page_title="ระบบตรวจสอบห้องเรียน",
+    page_icon="🏫"
+)
+
+st.title("🏫 ระบบตรวจสอบห้องเรียน")
+
+# รายการตรวจสอบของแต่ละห้อง
+checklists = {
+    "ห้อง 101": [
+        "ตรวจสอบโต๊ะและเก้าอี้",
+        "ตรวจสอบกระดานไวท์บอร์ด",
+        "ตรวจสอบโปรเจคเตอร์",
+        "ตรวจสอบไฟส่องสว่าง",
+        "ตรวจสอบเครื่องปรับอากาศ",
+        "ตรวจสอบความสะอาดของห้อง"
+    ],
+    "ห้อง 102": [
+        "ตรวจสอบโต๊ะและเก้าอี้",
+        "ตรวจสอบคอมพิวเตอร์",
+        "ตรวจสอบโปรเจคเตอร์",
+        "ตรวจสอบไฟส่องสว่าง",
+        "ตรวจสอบเครื่องปรับอากาศ",
+        "ตรวจสอบความสะอาดของห้อง"
+    ],
+    "ห้อง 103": [
+        "ตรวจสอบโต๊ะและเก้าอี้",
+        "ตรวจสอบกระดาน",
+        "ตรวจสอบอุปกรณ์การเรียน",
+        "ตรวจสอบไฟส่องสว่าง",
+        "ตรวจสอบพัดลม",
+        "ตรวจสอบความสะอาดของห้อง"
+    ]
+}
+
+# เก็บข้อมูลผลการตรวจสอบ
+if "records" not in st.session_state:
+    st.session_state.records = {}
+
+if "current_room" not in st.session_state:
+    st.session_state.current_room = None
+
+# เลือกห้องเรียน
+room = st.selectbox(
+    "เลือกห้องเรียน",
+    list(checklists.keys())
+)
+
+# เมื่อเปลี่ยนห้อง ให้โหลดข้อมูลของห้องนั้น
+if st.session_state.current_room != room:
+    st.session_state.current_room = room
+
+    saved = st.session_state.records.get(room, {})
+
+    for i, item in enumerate(checklists[room]):
+        st.session_state[f"check_{room}_{i}"] = saved.get(item, False)
+
+st.divider()
+
+st.subheader(f"📋 รายการตรวจสอบ {room}")
+st.write("กรุณาติ๊กถูกเมื่อดำเนินการตรวจสอบเรียบร้อยแล้ว")
+
+# แสดง Checkbox
+for i, item in enumerate(checklists[room]):
+    st.checkbox(
+        item,
+        key=f"check_{room}_{i}"
+    )
+
+st.divider()
+
+# ปุ่มบันทึกข้อมูล
+if st.button("💾 บันทึกข้อมูล", type="primary"):
+
+    result = {}
+
+    for i, item in enumerate(checklists[room]):
+        result[item] = st.session_state[
+            f"check_{room}_{i}"
+        ]
+
+    # บันทึกข้อมูลลง Session State
+    st.session_state.records[room] = result
+
+    st.session_state.records[room + "_time"] = (
+        datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    )
+
+    st.success("บันทึกข้อมูลเรียบร้อยแล้ว!")
+
+# แสดงผลสรุป
+st.divider()
+st.subheader("📊 สรุปผลการตรวจสอบ")
+
+saved_data = st.session_state.records.get(room, {})
+
+if saved_data:
+    completed = sum(saved_data.values())
+    total = len(checklists[room])
+
+    st.write(f"ห้องเรียน: {room}")
+    st.write(f"ตรวจสอบแล้ว: {completed}/{total} รายการ")
+
+    st.progress(completed / total)
+
+    if completed == total:
+        st.success("ตรวจสอบครบทุกข้อแล้ว")
+    else:
+        st.warning("ยังมีรายการที่ไม่ได้ตรวจสอบ")
+
+    st.write(
+        "เวลาบันทึก:",
+        st.session_state.records.get(room + "_time", "-")
+    )
+else:
+    st.info("ยังไม่มีข้อมูลที่บันทึก")
