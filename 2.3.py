@@ -262,3 +262,56 @@ if saved_data:
     )
 else:
     st.info("ยังไม่มีข้อมูลที่บันทึก")
+
+
+
+
+
+# ปุ่มบันทึกข้อมูล
+if st.button("💾 บันทึกข้อมูล", type="primary"):
+
+    # ตรวจสอบ Checkbox ทุกข้อ
+    completed = []
+
+    for i, item in enumerate(checklists[room]):
+        status = st.session_state[
+            f"check_{room}_{i}"
+        ]
+        completed.append(status)
+
+    # Decision: ตรวจสอบว่าติ๊กครบหรือไม่
+    if all(completed):
+
+        # YES: ติ๊กครบทุกข้อ
+        result = {}
+
+        for i, item in enumerate(checklists[room]):
+            result[item] = True
+
+        st.session_state.records[room] = result
+
+        from datetime import datetime
+
+        st.session_state.records[room + "_time"] = (
+            datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+        )
+
+        st.success("✅ ตรวจสอบครบทุกข้อ!")
+        st.success("บันทึกข้อมูลเรียบร้อยแล้ว")
+
+    else:
+
+        # NO: ติ๊กไม่ครบ
+        remaining = completed.count(False)
+
+        st.error(
+            f"❌ ยังตรวจสอบไม่ครบ "
+            f"เหลืออีก {remaining} รายการ"
+        )
+
+        # แสดงรายการที่ยังไม่ได้ตรวจสอบ
+        st.warning("รายการที่ยังไม่ได้ตรวจสอบ")
+
+        for i, item in enumerate(checklists[room]):
+            if not completed[i]:
+                st.write(f"☐ {item}")
